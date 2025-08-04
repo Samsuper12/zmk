@@ -509,7 +509,7 @@ static int rgb_underglow_event_listener(const zmk_event_t *eh) {
 #endif
 
     struct zmk_underglow_state_changed *ev = as_zmk_underglow_state_changed(eh);
-    if (ev == NULL || !ev->state) {
+    if (ev == NULL) {
         return ZMK_EV_EVENT_BUBBLE;
     }
 
