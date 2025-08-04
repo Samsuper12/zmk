@@ -18,12 +18,15 @@
 #include <drivers/ext_power.h>
 
 #include <zmk/rgb_underglow.h>
+#
 
 #include <zmk/activity.h>
 #include <zmk/usb.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/activity_state_changed.h>
 #include <zmk/events/usb_conn_state_changed.h>
+#include <zmk/events/underglow_state_changed.h>
+
 #include <zmk/workqueue.h>
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
@@ -505,7 +508,45 @@ static int rgb_underglow_event_listener(const zmk_event_t *eh) {
     }
 #endif
 
-    return -ENOTSUP;
+    struct zmk_underglow_state_changed *ev = as_zmk_underglow_state_changed(eh);
+    if (ev == NULL || !ev->state) {
+        return ZMK_EV_EVENT_BUBBLE;
+    }
+
+    switch (ev->data) {
+    case RGB_TOG_CMD:
+        return zmk_rgb_underglow_toggle();
+    case RGB_ON_CMD:
+        return zmk_rgb_underglow_on();
+    case RGB_OFF_CMD:
+        return zmk_rgb_underglow_off();
+    case RGB_HUI_CMD:
+        return zmk_rgb_underglow_change_hue(1);
+    case RGB_HUD_CMD:
+        return zmk_rgb_underglow_change_hue(-1);
+    case RGB_SAI_CMD:
+        return zmk_rgb_underglow_change_sat(1);
+    case RGB_SAD_CMD:
+        return zmk_rgb_underglow_change_sat(-1);
+    case RGB_BRI_CMD:
+        return zmk_rgb_underglow_change_brt(1);
+    case RGB_BRD_CMD:
+        return zmk_rgb_underglow_change_brt(-1);
+    case RGB_SPI_CMD:
+        return zmk_rgb_underglow_change_spd(1);
+    case RGB_SPD_CMD:
+        return zmk_rgb_underglow_change_spd(-1);
+    case RGB_EFS_CMD:
+        break;
+    case RGB_EFF_CMD:
+        return zmk_rgb_underglow_cycle_effect(1);
+    case RGB_EFR_CMD:
+        return zmk_rgb_underglow_cycle_effect(-1);
+    default:
+        break;
+    }
+
+    return 0;
 }
 
 ZMK_LISTENER(rgb_underglow, rgb_underglow_event_listener);
@@ -519,5 +560,7 @@ ZMK_SUBSCRIPTION(rgb_underglow, zmk_activity_state_changed);
 #if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW_AUTO_OFF_USB)
 ZMK_SUBSCRIPTION(rgb_underglow, zmk_usb_conn_state_changed);
 #endif
+
+ZMK_SUBSCRIPTION(battery, zmk_underglow_state_changed);
 
 SYS_INIT(zmk_rgb_underglow_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
