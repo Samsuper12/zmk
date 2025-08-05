@@ -134,6 +134,8 @@ static const struct behavior_parameter_metadata metadata = {
 static int
 on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_binding *binding,
                                                          struct zmk_behavior_binding_event event) {
+    LOG_DBG("on_keymap_binding_convert_central_state_dependent_params");
+
     switch (binding->param1) {
     case RGB_TOG_CMD: {
         bool state;
@@ -209,6 +211,7 @@ on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_bin
 
 static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
                                      struct zmk_behavior_binding_event event) {
+    LOG_DBG("on_keymap_binding_pressed");
     switch (binding->param1) {
     case RGB_TOG_CMD:
         return zmk_rgb_underglow_toggle();
