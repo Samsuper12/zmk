@@ -134,81 +134,14 @@ static const struct behavior_parameter_metadata metadata = {
 static int
 on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_binding *binding,
                                                          struct zmk_behavior_binding_event event) {
-    switch (binding->param1) {
-    case RGB_TOG_CMD: {
-        bool state;
-        int err = zmk_rgb_underglow_get_state(&state);
-        if (err) {
-            LOG_ERR("Failed to get RGB underglow state (err %d)", err);
-            return err;
-        }
-
-        binding->param1 = state ? RGB_OFF_CMD : RGB_ON_CMD;
-        break;
-    }
-    case RGB_BRI_CMD: {
-        struct zmk_led_hsb color = zmk_rgb_underglow_calc_brt(1);
-
-        binding->param1 = RGB_COLOR_HSB_CMD;
-        binding->param2 = RGB_COLOR_HSB_VAL(color.h, color.s, color.b);
-        break;
-    }
-    case RGB_BRD_CMD: {
-        struct zmk_led_hsb color = zmk_rgb_underglow_calc_brt(-1);
-
-        binding->param1 = RGB_COLOR_HSB_CMD;
-        binding->param2 = RGB_COLOR_HSB_VAL(color.h, color.s, color.b);
-        break;
-    }
-    case RGB_HUI_CMD: {
-        struct zmk_led_hsb color = zmk_rgb_underglow_calc_hue(1);
-
-        binding->param1 = RGB_COLOR_HSB_CMD;
-        binding->param2 = RGB_COLOR_HSB_VAL(color.h, color.s, color.b);
-        break;
-    }
-    case RGB_HUD_CMD: {
-        struct zmk_led_hsb color = zmk_rgb_underglow_calc_hue(-1);
-
-        binding->param1 = RGB_COLOR_HSB_CMD;
-        binding->param2 = RGB_COLOR_HSB_VAL(color.h, color.s, color.b);
-        break;
-    }
-    case RGB_SAI_CMD: {
-        struct zmk_led_hsb color = zmk_rgb_underglow_calc_sat(1);
-
-        binding->param1 = RGB_COLOR_HSB_CMD;
-        binding->param2 = RGB_COLOR_HSB_VAL(color.h, color.s, color.b);
-        break;
-    }
-    case RGB_SAD_CMD: {
-        struct zmk_led_hsb color = zmk_rgb_underglow_calc_sat(-1);
-
-        binding->param1 = RGB_COLOR_HSB_CMD;
-        binding->param2 = RGB_COLOR_HSB_VAL(color.h, color.s, color.b);
-        break;
-    }
-    case RGB_EFR_CMD: {
-        binding->param1 = RGB_EFS_CMD;
-        binding->param2 = zmk_rgb_underglow_calc_effect(-1);
-        break;
-    }
-    case RGB_EFF_CMD: {
-        binding->param1 = RGB_EFS_CMD;
-        binding->param2 = zmk_rgb_underglow_calc_effect(1);
-        break;
-    }
-    default:
-        return 0;
-    }
-
-    LOG_DBG("RGB relative convert to absolute (%d/%d)", binding->param1, binding->param2);
-
     return 0;
 };
 
 static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
                                      struct zmk_behavior_binding_event event) {
+
+#if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW)
+
     switch (binding->param1) {
     case RGB_TOG_CMD:
         return zmk_rgb_underglow_toggle();
@@ -245,6 +178,9 @@ static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
     }
 
     return -ENOTSUP;
+#else
+    return 0;
+#endif
 }
 
 static int on_keymap_binding_released(struct zmk_behavior_binding *binding,
