@@ -37,34 +37,15 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #define STRIP_CHOSEN DT_CHOSEN(zmk_underglow)
 #define STRIP_NUM_PIXELS DT_PROP(STRIP_CHOSEN, chain_length)
 
-#define HUE_MAX 360
-#define SAT_MAX 100
-#define BRT_MAX 100
+
 
 BUILD_ASSERT(CONFIG_ZMK_RGB_UNDERGLOW_BRT_MIN <= CONFIG_ZMK_RGB_UNDERGLOW_BRT_MAX,
              "ERROR: RGB underglow maximum brightness is less than minimum brightness");
 
-enum rgb_underglow_effect {
-    UNDERGLOW_EFFECT_SOLID,
-    UNDERGLOW_EFFECT_BREATHE,
-    UNDERGLOW_EFFECT_SPECTRUM,
-    UNDERGLOW_EFFECT_SWIRL,
-    UNDERGLOW_EFFECT_NUMBER // Used to track number of underglow effects
-};
-
-struct rgb_underglow_state {
-    struct zmk_led_hsb color;
-    uint8_t animation_speed;
-    uint8_t current_effect;
-    uint16_t animation_step;
-    bool on;
-};
 
 static const struct device *led_strip;
 
 static struct led_rgb pixels[STRIP_NUM_PIXELS];
-
-static struct rgb_underglow_state state;
 
 #if IS_ENABLED(CONFIG_ZMK_RGB_UNDERGLOW_EXT_POWER)
 static const struct device *const ext_power = DEVICE_DT_GET(DT_INST(0, zmk_ext_power_generic));
@@ -348,9 +329,6 @@ int zmk_rgb_underglow_off(void) {
     return zmk_rgb_underglow_save_state();
 }
 
-int zmk_rgb_underglow_calc_effect(int direction) {
-    return (state.current_effect + UNDERGLOW_EFFECT_NUMBER + direction) % UNDERGLOW_EFFECT_NUMBER;
-}
 
 int zmk_rgb_underglow_select_effect(int effect) {
     if (!led_strip)
@@ -384,37 +362,8 @@ int zmk_rgb_underglow_set_hsb(struct zmk_led_hsb color) {
     return 0;
 }
 
-struct zmk_led_hsb zmk_rgb_underglow_calc_hue(int direction) {
-    struct zmk_led_hsb color = state.color;
 
-    color.h += HUE_MAX + (direction * CONFIG_ZMK_RGB_UNDERGLOW_HUE_STEP);
-    color.h %= HUE_MAX;
 
-    return color;
-}
-
-struct zmk_led_hsb zmk_rgb_underglow_calc_sat(int direction) {
-    struct zmk_led_hsb color = state.color;
-
-    int s = color.s + (direction * CONFIG_ZMK_RGB_UNDERGLOW_SAT_STEP);
-    if (s < 0) {
-        s = 0;
-    } else if (s > SAT_MAX) {
-        s = SAT_MAX;
-    }
-    color.s = s;
-
-    return color;
-}
-
-struct zmk_led_hsb zmk_rgb_underglow_calc_brt(int direction) {
-    struct zmk_led_hsb color = state.color;
-
-    int b = color.b + (direction * CONFIG_ZMK_RGB_UNDERGLOW_BRT_STEP);
-    color.b = CLAMP(b, 0, BRT_MAX);
-
-    return color;
-}
 
 int zmk_rgb_underglow_change_hue(int direction) {
     if (!led_strip)

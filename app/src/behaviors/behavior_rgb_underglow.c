@@ -18,6 +18,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 
+struct rgb_underglow_state state = {};
+
 #if IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
 
 static const struct behavior_parameter_value_metadata no_arg_values[] = {
@@ -131,10 +133,7 @@ static const struct behavior_parameter_metadata metadata = {
 
 #endif // IS_ENABLED(CONFIG_ZMK_BEHAVIOR_METADATA)
 
-static int
-on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_binding *binding,
-                                                         struct zmk_behavior_binding_event event) {
-    switch (binding->param1) {
+/*
     case RGB_TOG_CMD: {
         bool state;
         int err = zmk_rgb_underglow_get_state(&state);
@@ -146,6 +145,13 @@ on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_bin
         binding->param1 = state ? RGB_OFF_CMD : RGB_ON_CMD;
         break;
     }
+*/
+
+static int
+on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_binding *binding,
+                                                         struct zmk_behavior_binding_event event) {
+    switch (binding->param1) {
+
     case RGB_BRI_CMD: {
         struct zmk_led_hsb color = zmk_rgb_underglow_calc_brt(1);
 
@@ -209,6 +215,11 @@ on_keymap_binding_convert_central_state_dependent_params(struct zmk_behavior_bin
 
 static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
                                      struct zmk_behavior_binding_event event) {
+
+#if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+    return 0;
+#else
+
     switch (binding->param1) {
     case RGB_TOG_CMD:
         return zmk_rgb_underglow_toggle();
@@ -245,6 +256,7 @@ static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
     }
 
     return -ENOTSUP;
+#endif
 }
 
 static int on_keymap_binding_released(struct zmk_behavior_binding *binding,
